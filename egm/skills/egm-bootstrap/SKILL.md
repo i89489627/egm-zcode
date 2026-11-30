@@ -7,8 +7,8 @@ description: Bootstrap directory README.md files across a repository subtree.
 
 # EGM Peanuts and Hay Bootstrap (`egm-bootstrap`)
 
-When running in Codex or ChatGPT Work, first read [Codex integration](../../docs/codex.md).
-In Claude Code or Cowork, read `${CLAUDE_PLUGIN_ROOT}/docs/claude.md` first.
+When running in ZCode, first read [ZCode integration](../../docs/zcode.md) (`${CLAUDE_PLUGIN_ROOT}/docs/zcode.md`) first.
+
 
 Automates creating, updating, and verifying Elephant-and-Goldfish Model (EGM) `README.md` contracts (`Interface`, `Invariants`, `Side Effects`) across a directory tree: **Peanuts** (leaf package contracts) and **Hay** (parent blueprint indexes).
 
@@ -21,10 +21,10 @@ Automates creating, updating, and verifying Elephant-and-Goldfish Model (EGM) `R
 
 ## Execution Constraints (CRITICAL)
 
-1.  **Delegation & Plugin-Root Paths**: Read the *Plugin-Root Resource Paths* and *Subagent Delegation (Goldfish Isolation)* sections of [execution instructions](../../resources/execution_instructions.md) (Claude Code: `${CLAUDE_PLUGIN_ROOT}/resources/execution_instructions.md`; pathless `<SKILL>`: `~/.gemini/config/plugins/egm/resources/execution_instructions.md`). Do not apply the `egm-brainstorm`/`egm-draft`/`egm-review` or drafting-only sections here. If file tools cannot read it, apply inline delegation: spawn fresh-context subagents (`invoke_subagent` / `Agent` / `spawn_agent`), use direct dispatch if nesting is unsupported (see [harnesses.md](../../docs/harnesses.md)), or run scout steps inline if no subagent tool exists.
+1.  **Delegation & Plugin-Root Paths**: Read the *Plugin-Root Resource Paths* and *Subagent Delegation (Goldfish Isolation)* sections of [execution instructions](../../resources/execution_instructions.md) (ZCode: `${CLAUDE_PLUGIN_ROOT}/resources/execution_instructions.md`). Do not apply the `egm-brainstorm`/`egm-draft`/`egm-review` or drafting-only sections here. If file tools cannot read it, apply inline delegation: spawn fresh-context subagents (`invoke_subagent` / `Agent` / `spawn_agent`), use direct dispatch if nesting is unsupported (see [harnesses.md](../../docs/harnesses.md)), or run scout steps inline if no subagent tool exists.
 2.  **No Code Generation & VCS Isolation**: Strictly limited to documentation (`README.md` / `target_filename`). Do not write or refactor functional source code, and do not perform version control commits (`git add`, `git commit`). Write all changes locally using standard file-writing tools; tracking and submitting stay with the human user.
 3.  **Temporary File Isolation**: Each worker keeps its status, checkpoint, and log files in its own directory outside the workspace (host scratch or `mktemp -d`), never a fixed, shared path. If neither exists, skip them.
-4.  **Tool Usage & Formatting**: Use shell and file tools for discovery and contract generation following [README templates](references/templates.md) with clean Markdown (headers, tables, fenced blocks; optionally invoke a configured repo formatter like `npx prettier --write`).
+4.  **Tool Usage & Formatting**: Use shell and file tools for discovery and contract generation following [README templates](references/templates.md) with clean Markdown (headers, tables, fenced blocks; optionally run the repository's configured formatter).
 5.  **Subagent Delegation**: Spawn sub-orchestrator workers in parallel (capped at 5).
 6.  **Mandatory Safety Gate (> 15 Subdirectories)**: If BFS discovery finds more than 15 subdirectories, pause immediately and request user approval (via structured single-select question tool if available, or plain chat) before proceeding with full-tree execution or spawning workers.
 

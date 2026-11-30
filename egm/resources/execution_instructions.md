@@ -16,8 +16,9 @@ directories above each skill's folder (`<plugin-root>/skills/<skill-name>/`).
 *   **Claude Code and Cowork**: Read
     `${CLAUDE_PLUGIN_ROOT}/resources/execution_instructions.md` (or
     `${CLAUDE_PLUGIN_ROOT}/<path>`).
-*   **Pathless `<SKILL>` injection**: If the harness injects a skill without its
-    file path, check `~/.gemini/config/plugins/egm/<path>`.
+*   **ZCode**: Read `${CLAUDE_PLUGIN_ROOT}/resources/execution_instructions.md`
+    (or `${CLAUDE_PLUGIN_ROOT}/<path>`). ZCode substitutes the same plugin-root
+    token in skill bodies; see [ZCode integration](../docs/zcode.md).
 
 Pass spawned subagents the resolved absolute paths of their persona file and
 standard when `<plugin-root>` is known. A failed skill-relative lookup does not
@@ -34,11 +35,16 @@ Applies to subagent-spawning skills (`egm-bootstrap`, `egm-brainstorm`,
 
 A Goldfish runs in a fresh context with no conversation history. Spawn each
 subagent with your harness's subagent tool (Antigravity: `invoke_subagent`;
-Claude Code: `Agent`; Codex: `spawn_agent`). Each subagent is defined in
-`agents/<file>.md`, and its frontmatter `name` (for example `egm-zoom-out`) is
-the subagent type to request where your harness registers named subagents.
-Otherwise spawn a general-purpose subagent and tell it to read that persona
-file first. Pass prompts verbatim and wait for the report. If your harness
+Claude Code: `Agent`; Codex: `spawn_agent`; ZCode: `Agent`). Each subagent is
+defined in `agents/<file>.md`, and its frontmatter `name` (for example
+`egm-zoom-out`) is the subagent type to request where your harness registers
+named subagents. Otherwise spawn a general-purpose subagent and tell it to read
+that persona file first. In ZCode, plugins cannot register named subagent
+types, so always use the general-purpose dispatch: pass the reviewer the
+resolved absolute path of its persona file (`agents/<file>.md`) and tell it to
+read that persona first. Dispatch reviewers directly from the main context
+(see [ZCode integration](../docs/zcode.md)); use `egm-synthesizer` only if you
+have verified nesting works in your environment. Pass prompts verbatim and wait for the report. If your harness
 cannot nest subagents, use direct dispatch instead of `egm-synthesizer` (see
 [harnesses.md](../docs/harnesses.md)). If your harness has no subagent tool,
 follow the active skill's fallback rule (`egm-bootstrap` runs scout steps
