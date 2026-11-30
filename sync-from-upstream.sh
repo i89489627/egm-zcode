@@ -18,8 +18,9 @@ EGM_ROOT="${EGM_ROOT:-$REPO_ROOT/egm}"
 MODE="${1:-report}"
 REF="${SYNC_REF:-upstream/main}"   # tests pin SYNC_REF=upstream-v0.1.1 for determinism
 
-# Adapter patch set (v0.2.1). Matches are \r?-tolerant; replacements emit LF
-# (git archive content is LF; core.autocrlf renormalizes at commit).
+# Adapter patch set (v0.2.3). Matches are \r?-tolerant; replacements emit LF.
+# All git operations are pinned to this repo via -C "$REPO_ROOT" so the script
+# works from any CWD and can never fetch/write against a foreign clone.
 
 verify() {
   local fail=0 missing count
@@ -47,25 +48,27 @@ if [ "$MODE" = "--verify" ]; then
   if verify; then echo "VERIFY OK"; exit 0; else echo "VERIFY FAILED"; exit 1; fi
 fi
 
-git remote get-url upstream >/dev/null 2>&1 || {
+git -C "$REPO_ROOT" remote get-url upstream >/dev/null 2>&1 || {
   echo "ERROR: no git remote named 'upstream'." >&2
-  echo "  git remote add upstream https://github.com/google/elephant-goldfish-model" >&2
+  echo "  git -C $REPO_ROOT remote add upstream https://github.com/google/elephant-goldfish-model" >&2
   exit 1
 }
-git fetch upstream
-UP_SHA="$(git rev-parse "$REF")"
+git -C "$REPO_ROOT" fetch upstream
+UP_SHA="$(git -C "$REPO_ROOT" rev-parse "$REF")"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 # Upstream repo has skills/ at root; our own tags (SYNC_REF=upstream-v0.1.1 in
 # tests) mirror this repo's egm/ layout. Detect which one $REF uses.
-if git cat-file -e "$REF:egm/skills" 2>/dev/null; then
+if git -C "$REPO_ROOT" cat-file -e "$REF:egm/skills" 2>/dev/null; then
   ARCH="egm/skills egm/agents egm/resources egm/LICENSE egm/docs/harnesses.md"
   STRIP="--strip-components=1"
 else
   ARCH="skills agents resources LICENSE docs/harnesses.md"
   STRIP=""
 fi
-git archive "$REF" $ARCH | tar -x $STRIP -C "$WORK"
+# -c core.autocrlf=false: extraction is deterministic LF regardless of the
+# machine's autocrlf setting (archive otherwise emits CRLF on Windows).
+git -C "$REPO_ROOT" -c core.autocrlf=false archive "$REF" $ARCH | tar -x $STRIP -C "$WORK"
 
 echo "=== Upstream $REF ($UP_SHA) vs current build ==="
 diff -rq "$WORK/skills"     "$EGM_ROOT/skills"     || true

@@ -17,36 +17,50 @@ fails=0
 mkdir -p "$SCRATCH/sandbox"
 git -C "$REPO" archive upstream-v0.1.1 | tar -x -C "$SCRATCH/sandbox"
 
-# --- T1: reproduction (SYNC_REF pinned by export below for determinism) ---
-export SYNC_REF="upstream-v0.1.1"
-if ! EGM_ROOT="$SCRATCH/sandbox/egm" bash "$SYNC_SCRIPT" --apply > "$SCRATCH/apply.log" 2>&1; then
-  echo "FAIL: --apply exited non-zero"; sed -n '1,50p' "$SCRATCH/apply.log"; exit 1
-fi
-while IFS= read -r f; do
-  rel="${f#egm/}"
-  if [ ! -f "$SCRATCH/sandbox/egm/$rel" ]; then
-    echo "FAIL: missing in sandbox: $f"; fails=$((fails+1)); continue
+# --- T1 + T3: reproduction from BOTH layout branches ---
+# T1 pins SYNC_REF to the local egm/-layout tag; T3 exercises the root-layout
+# branch (the production default path). T3 assumes upstream/main still points
+# at the base content (4693375); when upstream drifts, pin or re-oracle it.
+run_repro() { # $1=label $2=SYNC_REF value
+  local label="$1"
+  local ref="$2"
+  local sf="$SCRATCH/sandbox-$label"
+  local before=$fails
+  mkdir -p "$sf"
+  git -C "$REPO" archive upstream-v0.1.1 | tar -x -C "$sf"
+  if ! EGM_ROOT="$sf/egm" SYNC_REF="$ref" bash "$SYNC_SCRIPT" --apply > "$SCRATCH/apply-$label.log" 2>&1; then
+    echo "FAIL [$label]: --apply exited non-zero"; sed -n '1,50p' "$SCRATCH/apply-$label.log"
+    fails=$((fails+1)); return
   fi
-  git -C "$REPO" show "$ORACLE_REF:$f" > "$SCRATCH/oracle.tmp"
-  tr -d '\r' < "$SCRATCH/sandbox/egm/$rel" > "$SCRATCH/sandbox.norm"
-  if ! cmp -s "$SCRATCH/oracle.tmp" "$SCRATCH/sandbox.norm"; then
-    echo "FAIL: differs from oracle: $f"
-    diff "$SCRATCH/oracle.tmp" "$SCRATCH/sandbox.norm" | head -8
-    fails=$((fails+1))
-  fi
-done < <(git -C "$REPO" ls-tree -r --name-only "$ORACLE_REF" -- egm/skills egm/agents egm/resources egm/LICENSE)
-git -C "$REPO" ls-tree -r --name-only "$ORACLE_REF" -- egm/skills egm/agents egm/resources egm/LICENSE | sed 's|^egm/||' | sort > "$SCRATCH/oracle.list"
-(cd "$SCRATCH/sandbox" && find egm/skills egm/agents egm/resources -type f | sed 's|^egm/||' | sort) > "$SCRATCH/sandbox.list"
-while IFS= read -r rel; do
-  [ -n "$rel" ] || continue
-  echo "FAIL: extra file in sandbox: egm/$rel"; fails=$((fails+1))
-done < <(comm -13 "$SCRATCH/oracle.list" "$SCRATCH/sandbox.list")
+  while IFS= read -r f; do
+    rel="${f#egm/}"
+    if [ ! -f "$sf/egm/$rel" ]; then
+      echo "FAIL [$label]: missing in sandbox: $f"; fails=$((fails+1)); continue
+    fi
+    git -C "$REPO" show "$ORACLE_REF:$f" > "$SCRATCH/oracle.tmp"
+    tr -d '\r' < "$sf/egm/$rel" > "$SCRATCH/sandbox.norm"
+    if ! cmp -s "$SCRATCH/oracle.tmp" "$SCRATCH/sandbox.norm"; then
+      echo "FAIL [$label]: differs from oracle: $f"
+      diff "$SCRATCH/oracle.tmp" "$SCRATCH/sandbox.norm" | head -8
+      fails=$((fails+1))
+    fi
+  done < <(git -C "$REPO" ls-tree -r --name-only "$ORACLE_REF" -- egm/skills egm/agents egm/resources egm/LICENSE)
+  git -C "$REPO" ls-tree -r --name-only "$ORACLE_REF" -- egm/skills egm/agents egm/resources egm/LICENSE | sed 's|^egm/||' | sort > "$SCRATCH/oracle.list"
+  (cd "$sf" && find egm/skills egm/agents egm/resources -type f | sed 's|^egm/||' | sort) > "$SCRATCH/sandbox.list"
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    echo "FAIL [$label]: extra file in sandbox: egm/$rel"; fails=$((fails+1))
+  done < <(comm -13 "$SCRATCH/oracle.list" "$SCRATCH/sandbox.list")
+  if [ "$fails" -eq "$before" ]; then echo "ok [$label]: reproduction byte-exact vs $ORACLE_REF"; fi
+}
+run_repro "T1-egm-layout" "upstream-v0.1.1"
+run_repro "T3-root-layout" "upstream/main"
 [ "$fails" -eq 0 ] && echo "ok: T1 reproduction (byte-exact vs $ORACLE_REF)"
 
 # --- S0: static structure asserts ---
 grep -q 'trap .rm -rf "\$WORK". EXIT' "$SYNC_SCRIPT" || {
   echo "FAIL: no cleanup trap"; fails=$((fails+1)); }
-grep -q 'git remote get-url upstream' "$SYNC_SCRIPT" || {
+grep -q 'remote get-url upstream' "$SYNC_SCRIPT" || {
   echo "FAIL: no upstream remote guard"; fails=$((fails+1)); }
 grep -q 'EGM_ROOT:-\$REPO_ROOT/egm' "$SYNC_SCRIPT" || {
   echo "FAIL: no EGM_ROOT sandbox override"; fails=$((fails+1)); }

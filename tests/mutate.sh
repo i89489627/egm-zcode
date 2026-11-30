@@ -34,7 +34,8 @@ M10_verify_header_weak	missing="$(grep -L 'docs/zcode.md' "$EGM_ROOT"/skills/*/S
 M11_verify_map_weak	grep -q 'ZCode: `Agent`'	grep -q 'zzz'
 M12_eol_crlf_emit	) first.\n/g'	) first.\r\n/g'
 M13_no_trap	trap 'rm -rf "$WORK"' EXIT	: # no trap
-M14_no_remote_guard	git remote get-url upstream >/dev/null 2>&1	: # no guard
+M14_no_remote_guard	remote get-url upstream >/dev/null 2>&1	status >/dev/null 2>&1
+M15_layout_detect_flip	if git -C "$REPO_ROOT" cat-file -e "$REF:egm/skills" 2>/dev/null; then	if false; then
 EOF
 
 total=0; killed=0; invalid=0
