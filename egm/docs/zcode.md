@@ -81,21 +81,70 @@ step. Ask open-ended inputs (file paths, lists) in plain chat.
 
 Each goldfish reviewer is a separate subagent; reviewer count is the quota
 knob on subscription plans. Measured on the 2026-11-30 trial (single
-feature-spec run): ~300k subagent tokens total, ~35–75k per reviewer.
+feature-spec run): ~300k subagent tokens total, ~35–75k per reviewer; a deep
+standalone diff review of a whole adapter cost ~567k (use sparingly).
 
 Default profiles, in order of preference:
 
 | Profile | When | Reviewers | Rough cost |
 |---|---|---|---|
-| `egm-lite` | quick checks, plan sketches | 1 | ~35–75k |
-| `egm-review` feature-spec (Stages 5–8, uninterrupted) | real design docs | 7 | ~300k |
+| `egm-lite` | quick checks, plan sketches, low-stakes drafts | 1 | ~35–75k |
+| `egm-review` feature-spec, **interactive** (Stages 5–8 with checkpoint gates) | real design docs | 7 | ~300k |
+| `egm-review` feature-spec, uninterrupted | drafts and low-stakes docs only, or explicit request | 7 | ~300k |
 | `egm-review` full (Stages 5–9 + resolve) | explicit request only | 10+ | ~450k+ |
 
-Quota rules: default to `egm-lite` unless the user asks for a full review;
-prefer uninterrupted mode (fewer orchestration turns); never re-run a stage
-unless the document changed (EGM already caps re-audits at 1); skip Stage 9
-when the document has no implementation-plan section; mention the reviewer
-count and approximate token cost to the user before dispatching Stages 5–8.
+Gates are the accountability mechanism, not ceremony: for real design docs
+run **interactive** mode so the user approves at each stage boundary
+(uninterrupted skips human checkpoints, not stage dependencies — and should
+be the exception, not the default). Quota rules: default to `egm-lite`;
+never re-run a stage unless the document changed (EGM caps re-audits at 1);
+skip Stage 9 when the document has no implementation-plan section; mention
+reviewer count and approximate token cost before dispatching Stages 5–8.
+
+**Stop criterion for review loops**: iterate until no open P0/P1 findings
+remain; P2–P3 are accepted nits, recorded in the stage report as accepted
+trade-offs (upstream's "until critiques become nits" is a bad termination
+test — nit supply is infinite, and adversarial pressure invites manufactured
+findings).
+
+## Code-task gate ("Mean" review)
+
+The essay's Phase 4 applies to implementation work, not only design docs.
+After any task that touched code (anything beyond pure `.md`/docs edits),
+before declaring the task done:
+
+1. Record the starting baseline (commit + pre-existing working-tree changes)
+   in the task checklist before the first edit.
+2. Spawn one fresh-context goldfish as a **Mean Code Reviewer** on the full
+   task diff (general-purpose subagent, zero conversation history). Stance:
+   adversarial, "tear it to shreds"; binary contract (`[✅ LGTM]` or findings
+   only, tagged `[P0]`–`[P3]`); rubric: correctness, thread/state safety,
+   boundary conditions, error handling, tests for new logic paths, YAGNI,
+   contract-tag audit (`[⚠️ UNVERIFIED]` / `[⏳ ACK]` leftovers).
+3. Triage findings (PROPOSE FIX / CONTEST) with the user; fix P0–P1; one
+   re-review round maximum, then residuals are accepted trade-offs on record.
+4. Done = no open P0/P1. Skip the gate only when the user explicitly waives
+   it for a low-stakes change.
+
+## Attaching a real codebase ("peanuts and hay")
+
+The essay's recursive README hierarchy is a prerequisite, not an optional
+extra: review stages that check reuse (zoom-out standard §4), fit with the
+codebase (egm-codebase-details), and implementation readiness cannot run
+against a repository that has no context hierarchy — the 2026-11-30 trial
+goldfish correctly refused the reuse vector for exactly this reason.
+
+Before reviewing design docs against an existing repository:
+
+1. If the repo lacks a README hierarchy, run `egm-bootstrap` first
+   (recursive per-directory READMEs; worker cap ≤5 parallel subagents per
+   subtree — budget accordingly, quota knob applies). Humans review and fix
+   leaf-level summaries; upstream expects ~50% of leaf summaries to need
+   fixes.
+2. Build `GoldfishContext` for review stages from that README hierarchy plus
+   the `egm-codebase-details` persona output — not from raw source dumps.
+3. Only then dispatch `egm-review`; reuse verification becomes executable
+   and Stage 9 gains a real baseline.
 
 ## Not an officially supported Google product
 
