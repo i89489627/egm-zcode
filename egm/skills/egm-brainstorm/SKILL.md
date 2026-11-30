@@ -12,8 +12,7 @@ description: >-
 
 # EGM Brainstorm: Interactive Multi-Lens Ideation & Refinement
 
-When running in ZCode, first read [ZCode integration](../../docs/zcode.md) (`${CLAUDE_PLUGIN_ROOT}/docs/zcode.md`) first.
-
+When running in ZCode, read [ZCode integration](../../docs/zcode.md) (`${CLAUDE_PLUGIN_ROOT}/docs/zcode.md`) first.
 
 ## Overview
 

@@ -3,25 +3,75 @@
 #
 # Usage:
 #   ./sync-from-upstream.sh            # report upstream changes (no writes)
-#   ./sync-from-upstream.sh --apply    # apply upstream + re-apply adapter patches
+#   ./sync-from-upstream.sh --apply    # apply upstream + re-apply adapter patches + verify
+#   ./sync-from-upstream.sh --verify   # run verification greps only (no network)
 #
+# Requires a one-time: git remote add upstream https://github.com/google/elephant-goldfish-model
 # After --apply: review `git diff`, fix any ATTENTION warnings, update
 # egm/UPSTREAM.md, bump egm/.zcode-plugin/plugin.json version, commit, tag.
+#
+# Sandbox/test override: EGM_ROOT=<dir> redirects all plugin-tree operations
+# (used by tests/test-sync.sh); network operations always run in this repo.
 set -euo pipefail
-cd "$(dirname "$0")"
+REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
+EGM_ROOT="${EGM_ROOT:-$REPO_ROOT/egm}"
 MODE="${1:-report}"
-REF="upstream/main"
+REF="${SYNC_REF:-upstream/main}"   # tests pin SYNC_REF=upstream-v0.1.1 for determinism
 
+# Adapter patch set (v0.2.1). Matches are \r?-tolerant; replacements emit LF
+# (git archive content is LF; core.autocrlf renormalizes at commit).
+
+verify() {
+  local fail=0 missing count
+  missing="$(grep -L 'docs/zcode.md' "$EGM_ROOT"/skills/*/SKILL.md || true)"
+  if [ -n "$missing" ]; then
+    echo "ATTENTION: ZCode header missing in:"; echo "$missing"; fail=1
+  fi
+  count="$(ls "$EGM_ROOT"/skills/*/SKILL.md 2>/dev/null | wc -l)"
+  echo "skill files: $count"
+  grep -q 'ZCode: `Agent`' "$EGM_ROOT/resources/execution_instructions.md" || {
+    echo "ATTENTION: ZCode missing in subagent map"; fail=1; }
+  if grep -rq 'gemini' "$EGM_ROOT"/skills/*/SKILL.md "$EGM_ROOT"/resources/*.md; then
+    echo "ATTENTION: upstream fallback paths reappeared"; fail=1
+  fi
+  if grep -rq 'npx prettier' "$EGM_ROOT/skills"; then
+    echo "ATTENTION: npx prettier reappeared"; fail=1
+  fi
+  if grep -q '<!--' "$EGM_ROOT/skills/egm-draft/references/design_doc.md"; then
+    echo "ATTENTION: template comments reappeared"; fail=1
+  fi
+  return $fail
+}
+
+if [ "$MODE" = "--verify" ]; then
+  if verify; then echo "VERIFY OK"; exit 0; else echo "VERIFY FAILED"; exit 1; fi
+fi
+
+git remote get-url upstream >/dev/null 2>&1 || {
+  echo "ERROR: no git remote named 'upstream'." >&2
+  echo "  git remote add upstream https://github.com/google/elephant-goldfish-model" >&2
+  exit 1
+}
 git fetch upstream
 UP_SHA="$(git rev-parse "$REF")"
 WORK="$(mktemp -d)"
-git archive "$REF" skills agents resources LICENSE docs/harnesses.md | tar -x -C "$WORK"
+trap 'rm -rf "$WORK"' EXIT
+# Upstream repo has skills/ at root; our own tags (SYNC_REF=upstream-v0.1.1 in
+# tests) mirror this repo's egm/ layout. Detect which one $REF uses.
+if git cat-file -e "$REF:egm/skills" 2>/dev/null; then
+  ARCH="egm/skills egm/agents egm/resources egm/LICENSE egm/docs/harnesses.md"
+  STRIP="--strip-components=1"
+else
+  ARCH="skills agents resources LICENSE docs/harnesses.md"
+  STRIP=""
+fi
+git archive "$REF" $ARCH | tar -x $STRIP -C "$WORK"
 
 echo "=== Upstream $REF ($UP_SHA) vs current build ==="
-diff -rq "$WORK/skills"   egm/skills   || true
-diff -rq "$WORK/agents"   egm/agents   || true
-diff -rq "$WORK/resources" egm/resources || true
-diff -q   "$WORK/LICENSE" egm/LICENSE  || true
+diff -rq "$WORK/skills"     "$EGM_ROOT/skills"     || true
+diff -rq "$WORK/agents"     "$EGM_ROOT/agents"     || true
+diff -rq "$WORK/resources"  "$EGM_ROOT/resources"  || true
+diff -q   "$WORK/LICENSE"   "$EGM_ROOT/LICENSE"    || true
 
 if [ "$MODE" != "--apply" ]; then
   echo "Report only. Re-run with --apply to sync."
@@ -29,37 +79,37 @@ if [ "$MODE" != "--apply" ]; then
 fi
 
 echo "=== Applying upstream content ==="
-cp -rf "$WORK/skills/."     egm/skills/
-cp -rf "$WORK/agents/."     egm/agents/
-cp -rf "$WORK/resources/."  egm/resources/
-cp -f  "$WORK/LICENSE"      egm/LICENSE
+cp -rf "$WORK/skills/."     "$EGM_ROOT/skills/"
+cp -rf "$WORK/agents/."     "$EGM_ROOT/agents/"
+cp -rf "$WORK/resources/."  "$EGM_ROOT/resources/"
+cp -f  "$WORK/LICENSE"      "$EGM_ROOT/LICENSE"
 # docs/: docs/zcode.md and docs/harnesses.md are adapter-authored - never overwritten.
 
 echo "=== Re-applying adapter patches ==="
-# 1. ZCode header line in every SKILL.md
-perl -0777 -i -pe 's/When running in Codex or ChatGPT Work, first read \[Codex integration\]\(\.\.\/\.\.\/docs\/codex\.md\)\.\r?\nIn Claude Code or Cowork, read `\$\{CLAUDE_PLUGIN_ROOT\}\/docs\/claude\.md` first\./When running in ZCode, first read [ZCode integration](..\/..\/docs\/zcode.md) (`\$\{CLAUDE_PLUGIN_ROOT\}\/docs\/zcode.md`) first.\r\n/g' egm/skills/*/SKILL.md
-# 2. execution_instructions.md: drop pathless fallback, add ZCode to subagent map and path bullets
-perl -0777 -i -pe 's/\*   \*\*Pathless `<SKILL>` injection\*\*: If the harness injects a skill without its\r?\n    file path, check `~\/\.gemini\/config\/plugins\/egm\/<path>`\.\r?\n//g' egm/resources/execution_instructions.md
-perl -0777 -i -pe 's/\(Antigravity: `invoke_subagent`;\s*Claude Code: `Agent`; Codex: `spawn_agent`\)/(Antigravity: `invoke_subagent`; Claude Code: `Agent`; Codex: `spawn_agent`; ZCode: `Agent`)/gs' egm/resources/execution_instructions.md
-perl -0777 -i -pe 's/(\*   \*\*Claude Code and Cowork\*\*: Read\s*`\$\{CLAUDE_PLUGIN_ROOT\}\/resources\/execution_instructions\.md` \(or\s*`\$\{CLAUDE_PLUGIN_ROOT\}\/<path>`\)\.)/$1\r\n*   **ZCode**: Read `${CLAUDE_PLUGIN_ROOT}\/resources\/execution_instructions.md`\r\n    (or `${CLAUDE_PLUGIN_ROOT}\/<path>`); see [ZCode integration](..\/docs\/zcode.md)./gs' egm/resources/execution_instructions.md
-# 3. egm-review / egm-bootstrap: pathless fallback mention -> ZCode
-perl -0777 -i -pe 's/\(Claude Code: `\$\{CLAUDE_PLUGIN_ROOT\}\/resources\/execution_instructions\.md`; pathless `<SKILL>`: `~\/\.gemini\/config\/plugins\/egm\/resources\/execution_instructions\.md`\)/(ZCode: `\$\{CLAUDE_PLUGIN_ROOT\}\/resources\/execution_instructions.md`)/g' egm/skills/egm-review/SKILL.md egm/skills/egm-bootstrap/SKILL.md
-# 4. egm-bootstrap: drop unpinned npx prettier
-perl -0777 -i -pe "s/optionally invoke a configured repo formatter like \`npx prettier --write\`/optionally run the repository's configured formatter/g" egm/skills/egm-bootstrap/SKILL.md
-# 5. egm-draft template: HTML comments -> visible quotes
-perl -0777 -i -pe 's{<!--\s*(.*?)\s*-->}{ my $t = $1; $t =~ s/\s*\r?\n\s*/ "\r\n > " /ge; " > $t\r\n" }ges' egm/skills/egm-draft/references/design_doc.md
-# 6. Prune QA fixtures and foreign-harness configs
-find egm/skills -name "test_scenarios.yaml" -delete
-find egm/skills -path "*agents/openai.yaml" -delete
-find egm/skills -type d -name agents -empty -delete 2>/dev/null || true
+# P1: ZCode header line in every SKILL.md (single 'first', header + one blank line)
+perl -0777 -i -pe 's/When running in Codex or ChatGPT Work, first read \[Codex integration\]\(\.\.\/\.\.\/docs\/codex\.md\)\.\r?\nIn Claude Code or Cowork, read `\$\{CLAUDE_PLUGIN_ROOT\}\/docs\/claude\.md` first\.\r?\n/When running in ZCode, read [ZCode integration](..\/..\/docs\/zcode.md) (`\$\{CLAUDE_PLUGIN_ROOT\}\/docs\/zcode.md`) first.\n/g' "$EGM_ROOT"/skills/*/SKILL.md
+# P2: execution_instructions - drop upstream pathless-fallback bullet
+perl -0777 -i -pe 's/\*   \*\*Pathless `<SKILL>` injection\*\*: If the harness injects a skill without its\r?\n    file path, check `~\/\.gemini\/config\/plugins\/egm\/<path>`\.\r?\n//g' "$EGM_ROOT/resources/execution_instructions.md"
+# P3: execution_instructions - insert ZCode path bullet after the Claude bullet
+perl -0777 -i -pe 's/(`\$\{CLAUDE_PLUGIN_ROOT\}\/<path>`\)\.\r?\n)/$1*   **ZCode**: Read `\${CLAUDE_PLUGIN_ROOT}\/resources\/execution_instructions.md`\n    (or `\${CLAUDE_PLUGIN_ROOT}\/<path>`). ZCode substitutes the same plugin-root\n    token in skill bodies; see [ZCode integration](..\/docs\/zcode.md).\n/' "$EGM_ROOT/resources/execution_instructions.md"
+# P4: execution_instructions - add ZCode to the subagent tool map
+perl -i -pe 's/Codex: `spawn_agent`\)/Codex: `spawn_agent`; ZCode: `Agent`)/' "$EGM_ROOT/resources/execution_instructions.md"
+# P5: execution_instructions - general-purpose dispatch paragraph for ZCode
+perl -0777 -i -pe 's/(file first\.)( Pass prompts verbatim)/$1 In ZCode, plugins cannot register named subagent\ntypes, so always use the general-purpose dispatch: pass the reviewer the\nresolved absolute path of its persona file (`agents\/<file>.md`) and tell it to\nread that persona first. Dispatch reviewers directly from the main context\n(see [ZCode integration](..\/docs\/zcode.md)); use `egm-synthesizer` only if you\nhave verified nesting works in your environment.$2/' "$EGM_ROOT/resources/execution_instructions.md"
+# P6: egm-review / egm-bootstrap - pathless fallback mention -> ZCode
+perl -0777 -i -pe 's/\(Claude Code: `\$\{CLAUDE_PLUGIN_ROOT\}\/resources\/execution_instructions\.md`; pathless `<SKILL>`: `~\/\.gemini\/config\/plugins\/egm\/resources\/execution_instructions\.md`\)/(ZCode: `\$\{CLAUDE_PLUGIN_ROOT\}\/resources\/execution_instructions.md`)/g' "$EGM_ROOT/skills/egm-review/SKILL.md" "$EGM_ROOT/skills/egm-bootstrap/SKILL.md"
+# P7: egm-bootstrap - drop unpinned npx prettier
+perl -0777 -i -pe "s/optionally invoke a configured repo formatter like \`npx prettier --write\`/optionally run the repository's configured formatter/g" "$EGM_ROOT/skills/egm-bootstrap/SKILL.md"
+# P8: egm-draft template - HTML comments -> visible quotes
+perl -0777 -i -pe 's{<!--\s*(.*?)\s*-->}{ my $t = $1; $t =~ s/\s*\r?\n\s*/ "\n > " /ge; " > $t\n" }ges' "$EGM_ROOT/skills/egm-draft/references/design_doc.md"
+# P9: prune QA fixtures and foreign-harness configs
+find "$EGM_ROOT/skills" -name "test_scenarios.yaml" -delete
+find "$EGM_ROOT/skills" -path "*agents/openai.yaml" -delete
+find "$EGM_ROOT/skills" -type d -name agents -empty -delete 2>/dev/null || true
 
 echo "=== Verification ==="
 FAIL=0
-grep -lq "docs/zcode.md" egm/skills/*/SKILL.md && echo "OK: ZCode headers" || { echo "ATTENTION: ZCode headers missing in some SKILL.md"; FAIL=1; }
-grep -q "ZCode: \`Agent\`" egm/resources/execution_instructions.md && echo "OK: subagent map" || { echo "ATTENTION: ZCode missing in subagent map"; FAIL=1; }
-grep -rq "gemini" egm/skills/*/SKILL.md egm/resources/*.md && { echo "ATTENTION: upstream fallback paths reappeared"; FAIL=1; } || echo "OK: no pathless fallbacks"
-grep -rq "npx prettier" egm/skills && { echo "ATTENTION: npx prettier reappeared"; FAIL=1; } || echo "OK: no unpinned npx"
-grep -rq "<\!--" egm/skills/egm-draft/references/design_doc.md && { echo "ATTENTION: template comments reappeared"; FAIL=1; } || echo "OK: template quotes"
+if ! verify; then FAIL=1; fi
 
 echo "=== Next steps ==="
 echo "1. git diff - review; fix ATTENTION lines if any (upstream may have rewritten patched files)"

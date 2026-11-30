@@ -11,8 +11,7 @@ description: >-
 
 # Design Drafting (Document Construction)
 
-When running in ZCode, first read [ZCode integration](../../docs/zcode.md) (`${CLAUDE_PLUGIN_ROOT}/docs/zcode.md`) first.
-
+When running in ZCode, read [ZCode integration](../../docs/zcode.md) (`${CLAUDE_PLUGIN_ROOT}/docs/zcode.md`) first.
 
 This skill guides the user through drafting a technical design document based on
 the aligned problem and requirements from the brainstorm phase.

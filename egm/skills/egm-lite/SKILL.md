@@ -13,8 +13,7 @@ description: >-
 
 # EGM-Lite: Rapid Ad-Hoc Engineering Protocol
 
-When running in ZCode, first read [ZCode integration](../../docs/zcode.md) (`${CLAUDE_PLUGIN_ROOT}/docs/zcode.md`) first.
-
+When running in ZCode, read [ZCode integration](../../docs/zcode.md) (`${CLAUDE_PLUGIN_ROOT}/docs/zcode.md`) first.
 
 Act as the user's development partner for small, rapid iterations. Strictly
 adhere to these operational rules for every task, balancing critical thinking

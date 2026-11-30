@@ -34,9 +34,15 @@ plugins/
 
 ## Sync with upstream
 
+One-time setup: `git remote add upstream https://github.com/google/elephant-goldfish-model`
+(the script checks for it and exits with instructions if missing).
+
 ```sh
 ./sync-from-upstream.sh          # report: what changed upstream in shipped files
-./sync-from-upstream.sh --apply  # apply upstream changes + re-apply adapter patches
+./sync-from-upstream.sh --apply  # apply upstream changes + re-apply adapter patches + verify
+./sync-from-upstream.sh --verify # verification greps only (no network)
+tests/test-sync.sh               # reproduction + tamper tests (no mutation of the real tree)
+tests/mutate.sh                  # mutation testing of the patch set (each mutant must die)
 ```
 
 `--apply` copies upstream `skills/ agents/ resources/ LICENSE` over the plugin,

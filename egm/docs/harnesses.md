@@ -23,6 +23,7 @@ file. ZCode-specific integration details live in [zcode.md](zcode.md).
 ## Other harnesses
 
 EGM upstream ships adapters for Claude Code, Codex, Antigravity, Cursor,
-Gemini, Windsurf, Copilot, and OpenCode. Those integrations are documented in
-the upstream repository: https://github.com/google/elephant-goldfish-model —
-not in this ZCode build.
+Windsurf, Copilot, and OpenCode, with harness guides also covering omp, Muse,
+Claude Cowork, and ChatGPT. Those integrations are documented in the upstream
+repository: https://github.com/google/elephant-goldfish-model — not in this
+ZCode build.

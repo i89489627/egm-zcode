@@ -50,7 +50,6 @@
 ## Critical User Journeys (CUJs)
 
  > Define the end-to-end user journeys this design enables. Each CUJ must contain:
- > 
  > 1. Given: Preconditions, starting state, and environment configurations.
  > 2. When: The trigger, user action, or system event.
  > 3. Then: The expected outcome, verification criteria, and postconditions.

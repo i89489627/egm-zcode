@@ -11,8 +11,7 @@ description: >-
 
 # Review, Validation & Automated Remediation
 
-When running in ZCode, first read [ZCode integration](../../docs/zcode.md) (`${CLAUDE_PLUGIN_ROOT}/docs/zcode.md`) first.
-
+When running in ZCode, read [ZCode integration](../../docs/zcode.md) (`${CLAUDE_PLUGIN_ROOT}/docs/zcode.md`) first.
 
 Reviews and validates a design document through specialized reviewer personas.
 
