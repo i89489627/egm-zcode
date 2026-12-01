@@ -70,8 +70,15 @@ step. Ask open-ended inputs (file paths, lists) in plain chat.
   `find`) or `Read`. Personas stay read-only either way.
 * Per-subagent model selection and reasoning effort are configurable in ZCode
   agent definitions, but this adapter keeps all reviewers on the harness
-  default. Role-to-model assignment is a deliberate follow-up, not part of
-  this build.
+  default. Since ZCode 4.1.2, harness pairing provides model decorrelation out
+  of the box: with GLM-5.4 on the main agent, "Default" subagents run
+  GLM-5.3-Flash automatically. That composes with this adapter: fresh context
+  removes conversational anchoring, pairing removes shared model-level priors.
+  A persistent second agent on the same model was evaluated and rejected
+  (2026-12-01): it has neither fresh context nor model decorrelation and only
+  duplicates cost. If a stage must pin a model (e.g., Stage 6 Comprehension on
+  GLM-5.4), define a dedicated `.zcode/agents/*.md` agent and dispatch it by
+  type instead.
 * Headless/unattended runs: EGM's linked-file approval step says to leave
   unapproved links out and continue; follow that.
 * Plugin-level permission prompts behave per ZCode's normal permission mode;
@@ -82,7 +89,13 @@ step. Ask open-ended inputs (file paths, lists) in plain chat.
 Each goldfish reviewer is a separate subagent; reviewer count is the quota
 knob on subscription plans. Measured on the 2026-11-30 trial (single
 feature-spec run): ~300k subagent tokens total, ~35–75k per reviewer; a deep
-standalone diff review of a whole adapter cost ~567k (use sparingly).
+standalone diff review of a whole adapter cost ~567k (use sparingly). On the
+plan's credit billing (per-token multipliers, off-peak discount, Flash promo)
+the whole 2026-11-30 adoption day — trial, two standalone diff reviews,
+mutation-verified fixes — cost ~1.6k credits: ~0.1k goldfish subagents, the
+rest main-context re-reads. Reviews that *execute* the tooling (test runs,
+mutation suites) are the most expensive profile (~1.9M tokens observed for
+one) — budget them for releases, not per-change.
 
 Default profiles, in order of preference:
 
