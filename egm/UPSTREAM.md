@@ -1,9 +1,9 @@
 # Upstream
 
 * **Repo**: https://github.com/google/elephant-goldfish-model
-* **Base version**: 0.1.1
-* **Base commit**: 46933754e63c0424daa9c270d7e0734245d79560
-* **Synced**: 2026-11-30
+* **Base version**: 0.2.0
+* **Base commit**: 95a088f4348798a1e0053d026d27d9b4b81ec613 (tag `upstream-v0.2.0`; upstream's own `v*` tags collide with adapter release tags in this repo, hence the `upstream-*` namespace and the sync tripwire)
+* **Synced**: 2026-12-04
 * **License**: Apache-2.0 — upstream (c) Google LLC; ZCode adapter port documented in the adapter repository README (market root).
 
 ZCode adapter deltas over upstream (this tree): ZCode header lines in every

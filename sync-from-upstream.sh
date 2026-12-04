@@ -55,6 +55,13 @@ git -C "$REPO_ROOT" remote get-url upstream >/dev/null 2>&1 || {
 }
 git -C "$REPO_ROOT" fetch upstream
 UP_SHA="$(git -C "$REPO_ROOT" rev-parse "$REF")"
+# Tripwire: adapter release tags (v0.1.0..v0.2.3) collide with upstream tag
+# names (both repos use vX.Y.Z). A SYNC_REF that resolves into this repo's own
+# history would silently "sync" the tree to an older adapter build.
+if git -C "$REPO_ROOT" merge-base --is-ancestor "$UP_SHA" HEAD 2>/dev/null; then
+  echo "ERROR: $REF resolves to a commit inside THIS repo's history (adapter tag namespace collision). Use upstream-* tags, e.g. SYNC_REF=upstream-v0.2.0." >&2
+  exit 1
+fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 # Upstream repo has skills/ at root; our own tags (SYNC_REF=upstream-v0.1.1 in
@@ -89,8 +96,8 @@ cp -f  "$WORK/LICENSE"      "$EGM_ROOT/LICENSE"
 # docs/: docs/zcode.md and docs/harnesses.md are adapter-authored - never overwritten.
 
 echo "=== Re-applying adapter patches ==="
-# P1: ZCode header line in every SKILL.md (single 'first', header + one blank line)
-perl -0777 -i -pe 's/When running in Codex or ChatGPT Work, first read \[Codex integration\]\(\.\.\/\.\.\/docs\/codex\.md\)\.\r?\nIn Claude Code or Cowork, read `\$\{CLAUDE_PLUGIN_ROOT\}\/docs\/claude\.md` first\.\r?\n/When running in ZCode, read [ZCode integration](..\/..\/docs\/zcode.md) (`\$\{CLAUDE_PLUGIN_ROOT\}\/docs\/zcode.md`) first.\n/g' "$EGM_ROOT"/skills/*/SKILL.md
+# P1: ZCode header line in every SKILL.md (v0.2.0 block: Codex-preflight 2 lines + Claude line; single 'first', header + one blank line)
+perl -0777 -i -pe 's/In Codex or ChatGPT, apply \[Codex integration\]\(\.\.\/\.\.\/docs\/codex\.md\) preflight\r?\nbefore each phase\. Stop and report if unreadable\.\r?\nIn Claude Code or Cowork, read `\$\{CLAUDE_PLUGIN_ROOT\}\/docs\/claude\.md` first\.\r?\n/When running in ZCode, read [ZCode integration](..\/..\/docs\/zcode.md) (`\$\{CLAUDE_PLUGIN_ROOT\}\/docs\/zcode.md`) first.\n/g' "$EGM_ROOT"/skills/*/SKILL.md
 # P2: execution_instructions - drop upstream pathless-fallback bullet
 perl -0777 -i -pe 's/\*   \*\*Pathless `<SKILL>` injection\*\*: If the harness injects a skill without its\r?\n    file path, check `~\/\.gemini\/config\/plugins\/egm\/<path>`\.\r?\n//g' "$EGM_ROOT/resources/execution_instructions.md"
 # P3: execution_instructions - insert ZCode path bullet after the Claude bullet

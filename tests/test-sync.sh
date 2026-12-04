@@ -18,9 +18,10 @@ mkdir -p "$SCRATCH/sandbox"
 git -C "$REPO" archive upstream-v0.1.1 | tar -x -C "$SCRATCH/sandbox"
 
 # --- T1 + T3: reproduction from BOTH layout branches ---
-# T1 pins SYNC_REF to the local egm/-layout tag; T3 exercises the root-layout
-# branch (the production default path). T3 assumes upstream/main still points
-# at the base content (4693375); when upstream drifts, pin or re-oracle it.
+# Both branches must byte-exactly reproduce the shipped tree at ORACLE_REF
+# (default HEAD). T1 pins the egm/-layout mirror tag; T3 exercises the
+# root-layout branch (the production default path) with the upstream tag.
+# Re-pin BOTH to the -egm/upstream-* pair when syncing a newer upstream.
 run_repro() { # $1=label $2=SYNC_REF value
   local label="$1"
   local ref="$2"
@@ -53,8 +54,8 @@ run_repro() { # $1=label $2=SYNC_REF value
   done < <(comm -13 "$SCRATCH/oracle.list" "$SCRATCH/sandbox.list")
   if [ "$fails" -eq "$before" ]; then echo "ok [$label]: reproduction byte-exact vs $ORACLE_REF"; fi
 }
-run_repro "T1-egm-layout" "upstream-v0.1.1"
-run_repro "T3-root-layout" "upstream/main"
+run_repro "T1-egm-layout" "upstream-v0.2.0-egm"
+run_repro "T3-root-layout" "upstream-v0.2.0"
 [ "$fails" -eq 0 ] && echo "ok: T1 reproduction (byte-exact vs $ORACLE_REF)"
 
 # --- S0: static structure asserts ---
