@@ -1,10 +1,10 @@
 {
-  "name": "dev-egm-zcode-local",
+  "name": "egm-zcode",
   "plugins": [
     {
       "name": "egm",
       "source": "./egm",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "description": "Elephant-Goldfish Model (upstream 0.2.0, ZCode adapter build): develop ideas with context and review documents with fresh eyes.",
       "displayName": "EGM for ZCode (community adapter)",
       "category": "developer-tools"

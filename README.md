@@ -8,7 +8,7 @@ community port — not affiliated with, endorsed by, or supported by Google LLC.
 ## Layout
 
 ```
-marketplace.json        plugin marketplace manifest (market: dev-egm-zcode-local)
+marketplace.json        plugin marketplace manifest (market: egm-zcode)
 egm/                    the plugin (skills, personas, standards, docs/zcode.md)
 sync-from-upstream.sh   upstream sync helper
 tests/                  reproduction, tamper and mutation tests
@@ -19,7 +19,7 @@ README.md               this file
 ## Install / update in ZCode
 
 * Install: clone this repository, then **Plugin Marketplace → Add → Add Plugin
-  Marketplace** → select the cloned directory → **Personal → dev-egm-zcode-local
+  Marketplace** → select the cloned directory → **Personal → egm-zcode
   → egm → Install**.
 * Update: pull changes; if `egm/.zcode-plugin/plugin.json` `version` grew,
   refresh/update the plugin in **Settings → Plugin Management**. The market
