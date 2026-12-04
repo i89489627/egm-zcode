@@ -18,7 +18,7 @@ EGM_ROOT="${EGM_ROOT:-$REPO_ROOT/egm}"
 MODE="${1:-report}"
 REF="${SYNC_REF:-upstream/main}"   # tests pin upstream-v0.2.0-egm / upstream-v0.2.0 (root+egm layout pair)
 
-# Adapter patch set (v0.2.3). Matches are \r?-tolerant; replacements emit LF.
+# Adapter patch set (v0.3.2). Matches are \r?-tolerant; replacements emit LF.
 # All git operations are pinned to this repo via -C "$REPO_ROOT" so the script
 # works from any CWD and can never fetch/write against a foreign clone.
 
@@ -55,7 +55,7 @@ git -C "$REPO_ROOT" remote get-url upstream >/dev/null 2>&1 || {
 }
 git -C "$REPO_ROOT" fetch upstream
 UP_SHA="$(git -C "$REPO_ROOT" rev-parse "$REF")"
-# Tripwire: this repo's own release tags (v0.2.0..v0.2.3) collide with
+# Tripwire: this repo's own release tags (v0.2.0 and later) collide with
 # upstream tag names (both repos use vX.Y.Z). A SYNC_REF resolving to any
 # commit inside this repo's history would silently "sync" the tree to an
 # older build - block it regardless of which namespace caused it.
@@ -106,7 +106,7 @@ perl -0777 -i -pe 's/(`\$\{CLAUDE_PLUGIN_ROOT\}\/<path>`\)\.\r?\n)/$1*   **ZCode
 # P4: execution_instructions - add ZCode to the subagent tool map
 perl -i -pe 's/Codex: `spawn_agent`\)/Codex: `spawn_agent`; ZCode: `Agent`)/' "$EGM_ROOT/resources/execution_instructions.md"
 # P5: execution_instructions - general-purpose dispatch paragraph for ZCode
-perl -0777 -i -pe 's/(file first\.)( Pass prompts verbatim)/$1 In ZCode, plugins cannot register named subagent\ntypes, so always use the general-purpose dispatch: pass the reviewer the\nresolved absolute path of its persona file (`agents\/<file>.md`) and tell it to\nread that persona first. Dispatch reviewers directly from the main context\n(see [ZCode integration](..\/docs\/zcode.md)); use `egm-synthesizer` only if you\nhave verified nesting works in your environment.$2/' "$EGM_ROOT/resources/execution_instructions.md"
+perl -0777 -i -pe 's/(file first\.)( Pass prompts verbatim)/$1 In ZCode, named subagent types from plugins are registered, but their\nfresh-context isolation is not verified for this build, so always use the\ngeneral-purpose dispatch: pass the reviewer the\nresolved absolute path of its persona file (`agents\/<file>.md`) and tell it to\nread that persona first. Dispatch reviewers directly from the main context\n(see [ZCode integration](..\/docs\/zcode.md)); use `egm-synthesizer` only if you\nhave verified nesting works in your environment.$2/' "$EGM_ROOT/resources/execution_instructions.md"
 # P6: egm-review / egm-bootstrap - pathless fallback mention -> ZCode
 perl -0777 -i -pe 's/\(Claude Code: `\$\{CLAUDE_PLUGIN_ROOT\}\/resources\/execution_instructions\.md`; pathless `<SKILL>`: `~\/\.gemini\/config\/plugins\/egm\/resources\/execution_instructions\.md`\)/(ZCode: `\$\{CLAUDE_PLUGIN_ROOT\}\/resources\/execution_instructions.md`)/g' "$EGM_ROOT/skills/egm-review/SKILL.md" "$EGM_ROOT/skills/egm-bootstrap/SKILL.md"
 # P7: egm-bootstrap - drop unpinned npx prettier

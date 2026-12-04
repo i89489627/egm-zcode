@@ -39,8 +39,9 @@ Claude Code: `Agent`; Codex: `spawn_agent`; ZCode: `Agent`). Each subagent is de
 `agents/<file>.md`, and its frontmatter `name` (for example `egm-zoom-out`) is
 the subagent type to request where your harness registers named subagents.
 Otherwise spawn a general-purpose subagent and tell it to read that persona
-file first. In ZCode, plugins cannot register named subagent
-types, so always use the general-purpose dispatch: pass the reviewer the
+file first. In ZCode, named subagent types from plugins are registered, but their
+fresh-context isolation is not verified for this build, so always use the
+general-purpose dispatch: pass the reviewer the
 resolved absolute path of its persona file (`agents/<file>.md`) and tell it to
 read that persona first. Dispatch reviewers directly from the main context
 (see [ZCode integration](../docs/zcode.md)); use `egm-synthesizer` only if you

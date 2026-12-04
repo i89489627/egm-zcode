@@ -1,69 +1,81 @@
-# EGM ZCode adapter — local dev marketplace
+# EGM for ZCode — community adapter
 
 ZCode adapter of Google's [Elephant-Goldfish-Model](https://github.com/google/elephant-goldfish-model)
 (EGM): fresh-context "goldfish" review agents orchestrated by a context-holding
-"elephant" session. Upstream v0.2.0, Apache-2.0.
+"elephant" session. Upstream v0.2.0, Apache-2.0. This is an independent
+community port — not affiliated with, endorsed by, or supported by Google LLC.
 
 ## Layout
 
 ```
-plugins/
-  marketplace.json        local test marketplace (market: dev-egm-zcode-local)
-  egm/                    the plugin (skills, personas, standards, docs/zcode.md)
-  README.md               this file
-  sync-from-upstream.sh   upstream sync helper
+marketplace.json        plugin marketplace manifest (market: dev-egm-zcode-local)
+egm/                    the plugin (skills, personas, standards, docs/zcode.md)
+sync-from-upstream.sh   upstream sync helper
+tests/                  reproduction, tamper and mutation tests
+LICENSE                 Apache-2.0
+README.md               this file
 ```
 
 ## Install / update in ZCode
 
-* Install: **Plugin Marketplace → Add → Add Plugin Marketplace** → paste this
-  `plugins/` directory → **Personal → dev-egm-zcode-local → egm → Install**.
-* Update: bump `egm/.zcode-plugin/plugin.json` version (and the
-  `marketplace.json` entry), commit, then **Refresh/Update** the plugin in the
-  UI. The market source is this directory, so the cache pulls from here.
-* Management: **Settings → Plugins**.
+* Install: clone this repository, then **Plugin Marketplace → Add → Add Plugin
+  Marketplace** → select the cloned directory → **Personal → dev-egm-zcode-local
+  → egm → Install**.
+* Update: pull changes; if `egm/.zcode-plugin/plugin.json` `version` grew,
+  refresh/update the plugin in **Settings → Plugin Management**. The market
+  source is the cloned directory, so the cache pulls from it.
+* Adding the marketplace straight from this GitHub repository (without
+  cloning) has not been verified in current ZCode clients; the
+  cloned-directory path above is the documented one.
 
 ## Versioning
 
 * `egm/.zcode-plugin/plugin.json` `version` is the adapter release (semver);
-  every source change that must reach the installed plugin bumps it.
-* Git tags: `upstream-vX.Y.Z` = pristine upstream commit at that version
-  (root layout); `upstream-vX.Y.Z-egm` = the same content mirrored into this
-  repo's `egm/` layout (import root commit); `v0.2.0`… = adapter releases.
-  Do not reuse bare `v*` names for upstream refs — they collide with adapter
-  release tags (the sync tripwire blocks them).
-* `egm/UPSTREAM.md` pins the exact upstream version/commit the shipped content
-  is based on.
+  every source change that must reach the installed plugin bumps it, and an
+  adapter release tag `vX.Y.Z` is created on that commit.
+* Upstream reference tags in this repo: `upstream-vX.Y.Z` = pristine upstream
+  commit at that version (root layout); `upstream-vX.Y.Z-egm` = the same
+  content mirrored into this repo's `egm/` layout (import root commit). Do
+  not create bare `v*` tags for upstream refs — those names belong to adapter
+  releases here, and the sync tripwire blocks any ref resolving into this
+  repo's own history.
+* Note: `upstream-v0.1.1` (7595130) is a squash import of upstream main at
+  4693375 in `egm/` layout — close to, but not identical with, the upstream
+  `v0.1.1` release tag (the two live in different repositories; upstream's
+  own `v0.1.0`/`v0.1.1` tags are not published in this repo).
+* `egm/UPSTREAM.md` pins the exact upstream version/commit the shipped
+  content is based on.
 
 ## Sync with upstream
 
 One-time setup: `git remote add upstream https://github.com/google/elephant-goldfish-model`
-(the script checks for it and exits with instructions if missing).
+(the script checks for it and exits with instructions if missing). The tests
+also need this remote and network access (they fetch upstream tags).
 
 ```sh
 ./sync-from-upstream.sh          # report: what changed upstream in shipped files
 ./sync-from-upstream.sh --apply  # apply upstream changes + re-apply adapter patches + verify
 ./sync-from-upstream.sh --verify # verification greps only (no network)
-tests/test-sync.sh               # reproduction + tamper tests (no mutation of the real tree)
+tests/test-sync.sh               # reproduction + tamper + tripwire tests
 tests/mutate.sh                  # mutation testing of the patch set (each mutant must die)
 ```
 
-`--apply` copies upstream `skills/ agents/ resources/ LICENSE` over the plugin,
-re-applies the adapter patch set (header lines, execution-instructions ZCode
-entries, pathless-fallback removal, template conversion, prunes) and runs
-verification greps. It never touches adapter-owned files (`docs/zcode.md`,
-`docs/harnesses.md`, `.zcode-plugin/`, `UPSTREAM.md`). After applying:
+`--apply` copies upstream `skills/ agents/ resources/ LICENSE` over the
+plugin, re-applies the adapter patch set (header lines, execution-instructions
+ZCode entries, pathless-fallback removal, template conversion, prunes) and
+runs verification greps. It never touches adapter-owned files
+(`docs/zcode.md`, `docs/harnesses.md`, `.zcode-plugin/`, `UPSTREAM.md`). After
+applying:
 
 1. Review the diff (`git diff`), resolve any `ATTENTION` warnings from the
    script (upstream may have rewritten a patched file structurally).
-2. Update the pin in `egm/UPSTREAM.md` (new upstream SHA, date).
-3. Bump the manifest version, commit, tag (e.g. `v0.2.1`), update via UI.
+2. Update the pin in `egm/UPSTREAM.md` (new upstream SHA, date) and re-pin the
+   `upstream-*-egm` / `upstream-*` tag pair used by `tests/test-sync.sh`.
+3. Bump the manifest version, commit, tag (e.g. `v0.3.2`), refresh the plugin.
 
-## Publishing checklist (done 2026-11-30)
+## License
 
-No secrets, no local paths/username in files, external URLs are inert
-citations only, manifest declares only `skills` (nothing executes at install),
-Apache-2.0 LICENSE + attribution present, skillspector LOW (5/100). Remaining
-for a public repo: push to your remote (`git remote add origin <url> && git
-push -u origin main --tags`), set your git identity
-(`git config user.name/user.email` — currently repo-local placeholder).
+Apache-2.0 — see [`LICENSE`](LICENSE). Upstream Elephant-Goldfish-Model is
+© Google LLC; the ZCode adapter modifications are © 2026 the repository
+maintainer. The list of files that differ from upstream is in
+[`egm/UPSTREAM.md`](egm/UPSTREAM.md).

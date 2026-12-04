@@ -23,7 +23,7 @@ MUTLIST="$SCRATCH/mutants.txt"
 cat > "$MUTLIST" <<'EOF'
 M01_header_link_typo	](..\/..\/docs\/zcode.md) (	](../xx\/docs\/zcode.md) (
 M02_bullet_sentence	ZCode substitutes the same plugin-root	ZCode substitutes the same plugin-rot
-M03_dispatch_paragraph	In ZCode, plugins cannot register named subagent	In ZCode, plugins cannot register named subagentXX
+M03_dispatch_paragraph	In ZCode, named subagent types from plugins are registered	In ZCode, named subagent types from plugins are registeredXX
 M04_subagent_map	; ZCode: `Agent`)	)
 M05_pathless_pattern	: If the harness injects	: XX the harness injects
 M06_mention_pattern	pathless `<SKILL>`: `~\/\.gemini\/config\/plugins\/egm\/resources	pathless `<SKILL>`: `~\/xx\/config\/plugins\/egm\/resources

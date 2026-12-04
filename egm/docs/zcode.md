@@ -6,7 +6,8 @@ mechanism; everything else in this guide is adaptation detail.
 
 ## Invocation and resources
 
-Install the plugin from a local test marketplace, then start messages with
+Install the plugin from this marketplace (add the cloned repository directory
+via Plugin Marketplace), then start messages with
 `/egm-brainstorm`, `/egm-draft`, `/egm-review`, or `/egm-lite` (or pick the
 skill from the composer picker). Skills retain
 `disable-model-invocation: true` from upstream: if the `Skill` tool refuses
@@ -24,9 +25,10 @@ resource and target paths to each reviewer.
 
 ## Subagent dispatch (Goldfish isolation)
 
-ZCode plugins cannot register named subagent types, so EGM's named dispatch
-(`subagent_type: egm-zoom-out`) is unavailable. Always use the
-harness-agnostic fallback, which the upstream skills already document: spawn a
+Current ZCode registers a plugin's agents as named subagent types, but their
+fresh-context isolation for this build is unverified, so the documented path
+remains the harness-agnostic fallback, which the upstream skills already
+document: spawn a
 **general-purpose** subagent, pass it the resolved absolute path of its persona
 file (`${CLAUDE_PLUGIN_ROOT}/agents/<file>.md`), its document standard
 (`${CLAUDE_PLUGIN_ROOT}/resources/document_standards/<name>.md`), and tell it
@@ -122,7 +124,9 @@ findings).
 
 ## Code-task gate ("Mean" review)
 
-The essay's Phase 4 applies to implementation work, not only design docs.
+Phase 4 of Dave Rensin's essay [Elephants, Goldfish, and the New Golden Age of
+Software Engineering](https://drensin.medium.com/elephants-goldfish-and-the-new-golden-age-of-software-engineering-c33641a48874)
+applies to implementation work, not only design docs.
 After any task that touched code (anything beyond pure `.md`/docs edits),
 before declaring the task done:
 
@@ -160,6 +164,9 @@ Before reviewing design docs against an existing repository:
    and Stage 9 gains a real baseline.
 
 ## Not an officially supported Google product
+
+This ZCode adapter is an independent community port; it is not affiliated
+with, endorsed by, or supported by Google LLC or the upstream EGM authors.
 
 Upstream: https://github.com/google/elephant-goldfish-model (Apache-2.0).
 This adapter build differs from upstream in the harness integration files and

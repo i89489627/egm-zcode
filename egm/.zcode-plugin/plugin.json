@@ -1,9 +1,9 @@
 {
   "name": "egm",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Elephant-Goldfish Model (upstream 0.2.0, ZCode adapter build): develop ideas with context and review documents with fresh eyes.",
   "author": {
-    "name": "Google LLC (upstream); ZCode adapter port"
+    "name": "i89489627 (community adapter); upstream EGM (c) Google LLC"
   },
   "license": "Apache-2.0",
   "skills": "./skills"

@@ -11,7 +11,9 @@ file. ZCode-specific integration details live in [zcode.md](zcode.md).
 * Dispatch reviewers **directly from the main context**. Do not use
   `egm-synthesizer` nesting: subagent nesting is not a verified capability in
   ZCode. The main context collects reviewer outputs and writes stage reports.
-* ZCode plugins cannot register named subagent types. Pass each reviewer the
+* ZCode registers a plugin's agents as named subagent types, but their
+  isolation for this build is unverified; the verified path stays
+  general-purpose dispatch. Pass each reviewer the
   resolved absolute path of its persona file (`agents/<file>.md`) and its
   document standard (`resources/document_standards/<name>.md`), and instruct
   the reviewer to read the persona (and standard) before reviewing.
