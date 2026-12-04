@@ -11,6 +11,7 @@ community port — not affiliated with, endorsed by, or supported by Google LLC.
 marketplace.json        plugin marketplace manifest (market: egm-zcode)
 egm/                    the plugin (skills, personas, standards, docs/zcode.md)
 sync-from-upstream.sh   upstream sync helper
+egm-tools/              regen helpers: rebuild two patched files from pristine upstream
 tests/                  reproduction, tamper and mutation tests
 LICENSE                 Apache-2.0
 README.md               this file
@@ -35,10 +36,12 @@ README.md               this file
   adapter release tag `vX.Y.Z` is created on that commit.
 * Upstream reference tags in this repo: `upstream-vX.Y.Z` = pristine upstream
   commit at that version (root layout); `upstream-vX.Y.Z-egm` = the same
-  content mirrored into this repo's `egm/` layout (import root commit). Do
-  not create bare `v*` tags for upstream refs — those names belong to adapter
-  releases here, and the sync tripwire blocks any ref resolving into this
-  repo's own history.
+  content mirrored into this repo's `egm/` layout (import root commit);
+  `upstream-main-YYYYMMDD[-egm]` = a dated snapshot of upstream `main` and its
+  mirror (used as the test pin when syncing without a fresh upstream release).
+  Do not create bare `v*` tags for upstream refs — those names belong to
+  adapter releases here, and the sync tripwire blocks any ref resolving into
+  this repo's own history.
 * Note: `upstream-v0.1.1` (7595130) is a squash import of upstream main at
   4693375 in `egm/` layout — close to, but not identical with, the upstream
   `v0.1.1` release tag (the two live in different repositories; upstream's
@@ -49,8 +52,16 @@ README.md               this file
 ## Sync with upstream
 
 One-time setup: `git remote add upstream https://github.com/google/elephant-goldfish-model`
-(the script checks for it and exits with instructions if missing). The tests
-also need this remote and network access (they fetch upstream tags).
+(the script checks for it and exits with instructions if missing). Sync and
+the tests need this remote and network access; the test pins resolve to this
+repository's own snapshot tags, which come from origin on clone.
+
+`egm-tools/` holds standalone regen helpers (need `perl`): they rebuild the
+two patched files that are hardest to audit by eye — `execution_instructions.md`
+(P2–P5) and the design-doc template (P8) — from pristine upstream content,
+mirroring the script's patches exactly. `tests/test-sync.sh` (T4) verifies the
+mirrors stay in sync; if an anchor drifts, the tools fail loudly instead of
+emitting silently-unpatched output.
 
 ```sh
 ./sync-from-upstream.sh          # report: what changed upstream in shipped files

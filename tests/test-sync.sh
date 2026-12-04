@@ -14,14 +14,18 @@ trap 'rm -rf "$SCRATCH"' EXIT
 fails=0
 
 # --- sandbox from pristine upstream base ---
+# (baseline unpack kept for reference/debug; repro and tamper tests build
+# their own sandboxes below)
 mkdir -p "$SCRATCH/sandbox"
 git -C "$REPO" archive upstream-v0.1.1 | tar -x -C "$SCRATCH/sandbox"
 
 # --- T1 + T3: reproduction from BOTH layout branches ---
 # Both branches must byte-exactly reproduce the shipped tree at ORACLE_REF
 # (default HEAD). T1 pins the egm/-layout mirror tag; T3 exercises the
-# root-layout branch (the production default path) with the upstream tag.
-# Re-pin BOTH to the -egm/upstream-* pair when syncing a newer upstream.
+# root-layout branch (the production default path) with the upstream snapshot
+# tag. The pair pins the audited upstream main snapshot (2026-12-04, c01b71c8;
+# shipped scope identical to v0.2.0). Re-pin BOTH to the next -egm/upstream-*
+# pair when syncing a newer upstream snapshot or release.
 run_repro() { # $1=label $2=SYNC_REF value
   local label="$1"
   local ref="$2"
@@ -54,8 +58,8 @@ run_repro() { # $1=label $2=SYNC_REF value
   done < <(comm -13 "$SCRATCH/oracle.list" "$SCRATCH/sandbox.list")
   if [ "$fails" -eq "$before" ]; then echo "ok [$label]: reproduction byte-exact vs $ORACLE_REF"; fi
 }
-run_repro "T1-egm-layout" "upstream-v0.2.0-egm"
-run_repro "T3-root-layout" "upstream-v0.2.0"
+run_repro "T1-egm-layout" "upstream-main-20261204-egm"
+run_repro "T3-root-layout" "upstream-main-20261204"
 [ "$fails" -eq 0 ] && echo "ok: T1 reproduction (byte-exact vs $ORACLE_REF)"
 
 # --- S0: static structure asserts ---
@@ -99,6 +103,22 @@ tamper_verify 's/When running in ZCode, read \[ZCode integration\].*first\.\n//'
   skills/egm-lite/SKILL.md "stripped ZCode header"
 tamper_verify 's/; ZCode: `Agent`//' \
   resources/execution_instructions.md "reverted subagent map"
+
+# --- T4: egm-tools regen mirrors must reproduce the oracle from pristine upstream ---
+while IFS='|' read -r rel tool; do
+  [ -n "$rel" ] || continue
+  git -C "$REPO" show "upstream-main-20261204:$rel" > "$SCRATCH/t4.in"
+  if perl "$REPO/egm-tools/$tool" "$SCRATCH/t4.in" "$SCRATCH/t4.out" >/dev/null 2>&1 \
+     && git -C "$REPO" show "$ORACLE_REF:egm/$rel" > "$SCRATCH/oracle.tmp" \
+     && cmp -s "$SCRATCH/oracle.tmp" "$SCRATCH/t4.out"; then
+    echo "ok [T4]: $tool"
+  else
+    echo "FAIL [T4]: $tool output differs from egm/$rel"; fails=$((fails+1))
+  fi
+done <<'T4LIST'
+resources/execution_instructions.md|regen_execution_instructions.pl
+skills/egm-draft/references/design_doc.md|regen_design_doc.pl
+T4LIST
 
 if [ "$fails" -eq 0 ]; then echo "ALL TESTS PASSED"; else echo "$fails test failure(s)"; fi
 exit $fails

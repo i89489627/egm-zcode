@@ -16,7 +16,7 @@ set -euo pipefail
 REPO_ROOT="${REPO_ROOT:-$(cd "$(dirname "$0")" && pwd)}"   # override lets mutation tests root the mutant at this repo
 EGM_ROOT="${EGM_ROOT:-$REPO_ROOT/egm}"
 MODE="${1:-report}"
-REF="${SYNC_REF:-upstream/main}"   # tests pin upstream-v0.2.0-egm / upstream-v0.2.0 (root+egm layout pair)
+REF="${SYNC_REF:-upstream/main}"   # tests pin upstream-main-20261204-egm / upstream-main-20261204 (main snapshot pair)
 
 # Adapter patch set (v0.3.2). Matches are \r?-tolerant; replacements emit LF.
 # All git operations are pinned to this repo via -C "$REPO_ROOT" so the script
