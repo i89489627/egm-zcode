@@ -9,7 +9,8 @@
 ZCode adapter deltas over upstream (this tree): ZCode header lines in every
 `SKILL.md`, `docs/zcode.md` (new), ZCode entries in
 `resources/execution_instructions.md`, `docs/harnesses.md` replaced with a
-ZCode dispatch reference, `skills/egm-draft/references/design_doc.md` template
+ZCode dispatch reference, pathless-fallback mentions in `egm-review` /
+`egm-bootstrap` bodies replaced with the ZCode path, `skills/egm-draft/references/design_doc.md` template
 comments converted to visible quotes, `npx prettier` mention removed from
 `egm-bootstrap`, QA fixtures (`test_scenarios.yaml`, `agents/openai.yaml`)
 pruned, plus `.zcode-plugin/plugin.json` manifest (ZCode-specific).

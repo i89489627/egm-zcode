@@ -65,15 +65,30 @@ grep -q 'remote get-url upstream' "$SYNC_SCRIPT" || {
   echo "FAIL: no upstream remote guard"; fails=$((fails+1)); }
 grep -q 'EGM_ROOT:-\$REPO_ROOT/egm' "$SYNC_SCRIPT" || {
   echo "FAIL: no EGM_ROOT sandbox override"; fails=$((fails+1)); }
+grep -q 'merge-base --is-ancestor' "$SYNC_SCRIPT" || {
+  echo "FAIL: no ancestor tripwire"; fails=$((fails+1)); }
+if SYNC_REF=v0.2.3 bash "$SYNC_SCRIPT" >/dev/null 2>&1; then
+  echo "FAIL: ancestor SYNC_REF (v0.2.3) did not trip"; fails=$((fails+1))
+else
+  echo "ok: tripwire trips on v0.2.3"
+fi
 if grep -F 'first.\r\n' "$SYNC_SCRIPT"; then
   echo "FAIL: header patch emits CRLF into LF content"; fails=$((fails+1)); fi
 [ "$fails" -eq 0 ] && echo "ok: S0 static asserts"
 
-# --- T2: tamper detection ---
-tamper_verify() { # $1 = perl expr applied in sandbox, $2 = label
+# --- T2: tamper detection (against the SYNCED tree) ---
+# Pristine upstream must NOT verify clean (it lacks adapter patches); the
+# freshly synced T1 tree MUST verify clean before any tamper is applied.
+SYNCED="$SCRATCH/sandbox-T1-egm-layout/egm"
+if EGM_ROOT="$SYNCED" bash "$SYNC_SCRIPT" --verify >/dev/null 2>&1; then
+  : # clean baseline confirmed
+else
+  echo "FAIL: --verify not clean on freshly synced tree (T2 base broken)"; fails=$((fails+1))
+fi
+tamper_verify() { # $1 = perl expr applied in sandbox, $2 = rel path under egm/, $3 = label
   rm -rf "$SCRATCH/tamper"
-  cp -r "$SCRATCH/sandbox" "$SCRATCH/tamper"
-  perl -0777 -i -pe "$1" "$SCRATCH/tamper/$2" 2>/dev/null || perl -i -pe "$1" "$SCRATCH/tamper/$2"
+  cp -r "$SCRATCH/sandbox-T1-egm-layout" "$SCRATCH/tamper"
+  perl -0777 -i -pe "$1" "$SCRATCH/tamper/egm/$2" 2>/dev/null || perl -i -pe "$1" "$SCRATCH/tamper/egm/$2"
   if EGM_ROOT="$SCRATCH/tamper/egm" bash "$SYNC_SCRIPT" --verify >/dev/null 2>&1; then
     echo "FAIL: verify missed tamper: $3"; fails=$((fails+1))
   else
@@ -81,9 +96,9 @@ tamper_verify() { # $1 = perl expr applied in sandbox, $2 = label
   fi
 }
 tamper_verify 's/When running in ZCode, read \[ZCode integration\].*first\.\n//' \
-  egm/skills/egm-lite/SKILL.md "stripped ZCode header"
+  skills/egm-lite/SKILL.md "stripped ZCode header"
 tamper_verify 's/; ZCode: `Agent`//' \
-  egm/resources/execution_instructions.md "reverted subagent map"
+  resources/execution_instructions.md "reverted subagent map"
 
 if [ "$fails" -eq 0 ]; then echo "ALL TESTS PASSED"; else echo "$fails test failure(s)"; fi
 exit $fails

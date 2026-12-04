@@ -4,8 +4,8 @@
     {
       "name": "egm",
       "source": "./egm",
-      "version": "0.3.0",
-      "description": "Elephant-Goldfish Model (upstream 0.1.1, ZCode adapter build): develop ideas with context and review documents with fresh eyes.",
+      "version": "0.3.1",
+      "description": "Elephant-Goldfish Model (upstream 0.2.0, ZCode adapter build): develop ideas with context and review documents with fresh eyes.",
       "displayName": "Elephant-Goldfish Model (ZCode)",
       "category": "developer-tools"
     }

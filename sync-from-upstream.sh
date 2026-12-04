@@ -13,10 +13,10 @@
 # Sandbox/test override: EGM_ROOT=<dir> redirects all plugin-tree operations
 # (used by tests/test-sync.sh); network operations always run in this repo.
 set -euo pipefail
-REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$(dirname "$0")" && pwd)}"   # override lets mutation tests root the mutant at this repo
 EGM_ROOT="${EGM_ROOT:-$REPO_ROOT/egm}"
 MODE="${1:-report}"
-REF="${SYNC_REF:-upstream/main}"   # tests pin SYNC_REF=upstream-v0.1.1 for determinism
+REF="${SYNC_REF:-upstream/main}"   # tests pin upstream-v0.2.0-egm / upstream-v0.2.0 (root+egm layout pair)
 
 # Adapter patch set (v0.2.3). Matches are \r?-tolerant; replacements emit LF.
 # All git operations are pinned to this repo via -C "$REPO_ROOT" so the script
@@ -55,11 +55,12 @@ git -C "$REPO_ROOT" remote get-url upstream >/dev/null 2>&1 || {
 }
 git -C "$REPO_ROOT" fetch upstream
 UP_SHA="$(git -C "$REPO_ROOT" rev-parse "$REF")"
-# Tripwire: adapter release tags (v0.1.0..v0.2.3) collide with upstream tag
-# names (both repos use vX.Y.Z). A SYNC_REF that resolves into this repo's own
-# history would silently "sync" the tree to an older adapter build.
+# Tripwire: this repo's own release tags (v0.2.0..v0.2.3) collide with
+# upstream tag names (both repos use vX.Y.Z). A SYNC_REF resolving to any
+# commit inside this repo's history would silently "sync" the tree to an
+# older build - block it regardless of which namespace caused it.
 if git -C "$REPO_ROOT" merge-base --is-ancestor "$UP_SHA" HEAD 2>/dev/null; then
-  echo "ERROR: $REF resolves to a commit inside THIS repo's history (adapter tag namespace collision). Use upstream-* tags, e.g. SYNC_REF=upstream-v0.2.0." >&2
+  echo "ERROR: $REF resolves to a commit inside THIS repo's history. Use upstream-* tags, e.g. SYNC_REF=upstream-v0.2.0." >&2
   exit 1
 fi
 WORK="$(mktemp -d)"

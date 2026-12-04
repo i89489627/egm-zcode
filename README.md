@@ -2,7 +2,7 @@
 
 ZCode adapter of Google's [Elephant-Goldfish-Model](https://github.com/google/elephant-goldfish-model)
 (EGM): fresh-context "goldfish" review agents orchestrated by a context-holding
-"elephant" session. Upstream v0.1.1, Apache-2.0.
+"elephant" session. Upstream v0.2.0, Apache-2.0.
 
 ## Layout
 
@@ -27,8 +27,11 @@ plugins/
 
 * `egm/.zcode-plugin/plugin.json` `version` is the adapter release (semver);
   every source change that must reach the installed plugin bumps it.
-* Git tags: `upstream-v0.1.1` = pristine upstream import (shipped subset);
-  `v0.2.0`… = adapter releases.
+* Git tags: `upstream-vX.Y.Z` = pristine upstream commit at that version
+  (root layout); `upstream-vX.Y.Z-egm` = the same content mirrored into this
+  repo's `egm/` layout (import root commit); `v0.2.0`… = adapter releases.
+  Do not reuse bare `v*` names for upstream refs — they collide with adapter
+  release tags (the sync tripwire blocks them).
 * `egm/UPSTREAM.md` pins the exact upstream version/commit the shipped content
   is based on.
 

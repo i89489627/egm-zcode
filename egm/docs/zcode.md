@@ -162,6 +162,8 @@ Before reviewing design docs against an existing repository:
 ## Not an officially supported Google product
 
 Upstream: https://github.com/google/elephant-goldfish-model (Apache-2.0).
-This adapter build differs from upstream only in harness integration files
-(`docs/zcode.md`, patched `execution_instructions.md`, skill header lines,
+This adapter build differs from upstream in the harness integration files and
+adapter patches listed authoritatively in `UPSTREAM.md` (ZCode skill headers,
+patched `execution_instructions.md`, `docs/zcode.md` and a replaced
+`docs/harnesses.md`, design-doc template conversion, pruned QA fixtures,
 plugin manifest); personas and document standards are byte-identical copies.
